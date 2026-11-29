@@ -48,6 +48,16 @@ class GF2Solution:
     def solution_count(self) -> int:
         return 1 << len(self.nullspace)
 
+    def select(self, selector: int) -> int:
+        """Select one exact member of the complete affine solution space."""
+        if type(selector) is not int or not 0 <= selector < self.solution_count:
+            raise ValueError("solution selector outside solution space")
+        value = self.particular
+        for index, vector in enumerate(self.nullspace):
+            if selector & (1 << index):
+                value ^= vector
+        return value
+
     def solutions(self, *, max_solutions: int = 65536) -> tuple[int, ...]:
         """Enumerate the complete solution set under an explicit output bound."""
         if type(max_solutions) is not int or not 1 <= max_solutions <= 65536:
@@ -55,14 +65,7 @@ class GF2Solution:
         count = self.solution_count
         if count > max_solutions:
             raise ValueError("solution set exceeds enumeration limit")
-        results = []
-        for selector in range(count):
-            value = self.particular
-            for index, vector in enumerate(self.nullspace):
-                if selector & (1 << index):
-                    value ^= vector
-            results.append(value)
-        return tuple(results)
+        return tuple(self.select(selector) for selector in range(count))
 
 
 @dataclass(frozen=True)
@@ -125,6 +128,11 @@ class GF2ConstraintSystem:
     def solve(self) -> GF2Solution | None:
         """Return a complete exact solution space, or None if inconsistent."""
         return _solve_rows(self.width, self.rows, self.rhs)
+
+    @property
+    def rank(self) -> int:
+        """Rank of the coefficient matrix, independent of right-side values."""
+        return _solve_rows(self.width, self.rows, (0,) * len(self.rows)).rank
 
     def complete(self, known_mask: int, known_values: int) -> GF2Solution | None:
         """Complete a partially known input while preserving every known bit."""
@@ -288,15 +296,19 @@ class AffineTransition:
         """Return every x satisfying apply(x)==target, or None if impossible."""
         return self.constraints(target).solve()
 
-    def solve_xor_fixed_point(self, rhs: int) -> GF2Solution | None:
-        """Solve x = apply(x) XOR rhs over GF(2), including singular systems."""
+    def fixed_point_constraints(self, rhs: int) -> GF2ConstraintSystem:
+        """Represent x=apply(x) XOR rhs as an exact GF(2) system."""
         _bits(rhs, self.width)
         difference_columns = tuple((1 << bit) ^ column
                                    for bit, column in enumerate(self.columns))
         rows = _matrix_rows(self.width, difference_columns)
         bound = rhs ^ self.offset
         values = tuple((bound >> bit) & 1 for bit in range(self.width))
-        return GF2ConstraintSystem(self.width, rows, values).solve()
+        return GF2ConstraintSystem(self.width, rows, values)
+
+    def solve_xor_fixed_point(self, rhs: int) -> GF2Solution | None:
+        """Solve x = apply(x) XOR rhs over GF(2), including singular systems."""
+        return self.fixed_point_constraints(rhs).solve()
 
     @property
     def rank(self) -> int:
