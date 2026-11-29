@@ -118,7 +118,7 @@ class AffineExtensionTests(unittest.TestCase):
         context = bytes(token for token in model.prefix if 0 <= token <= 255)
         self.assertIn(b"[Extension gf2.affine, unverified text]", context)
         payload = context.split(b"[Extension gf2.affine, unverified text] ", 1)[1]
-        result = json.loads(payload.split(b"\n", 1)[0].decode("utf-8"))
+        result, _ = json.JSONDecoder().raw_decode(payload.decode("utf-8"))
         self.assertEqual(result["selected"], "0x7")
         self.assertEqual(host.last_receipt["native_extensions"], ["gf2.affine"])
         self.assertFalse(host.last_receipt["verified_external_truth"])
