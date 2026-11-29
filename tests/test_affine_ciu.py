@@ -153,7 +153,8 @@ class AffineCIUTests(unittest.TestCase):
         completed = system.complete(known_mask=0b0001, known_values=0b0001)
         self.assertEqual(set(completed.solutions(max_solutions=16)), {0b0101, 0b1101})
         self.assertIsNone(system.complete(known_mask=0b0101, known_values=0b0001))
-        self.assertTrue(system.verifies(completed))
+        self.assertTrue(system.verifies(
+            completed, known_mask=0b0001, known_values=0b0001))
         with self.assertRaises(ValueError):
             system.complete(known_mask=0b0001, known_values=0b0010)
 
