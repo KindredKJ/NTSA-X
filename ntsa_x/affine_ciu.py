@@ -142,19 +142,32 @@ class GF2ConstraintSystem:
             raise ValueError("completed constraint limit exceeded")
         return _solve_rows(self.width, tuple(rows), tuple(rhs))
 
-    def verifies(self, solution: GF2Solution) -> bool:
-        """Check the particular solution and every nullspace direction."""
+    def verifies(self, solution: GF2Solution, *, known_mask: int = 0,
+                 known_values: int = 0) -> bool:
+        """Verify a complete solution set, including optional known input bits."""
         if not isinstance(solution, GF2Solution) or solution.width != self.width:
             return False
-        system_rank = _solve_rows(self.width, self.rows,
-                                  (0,) * len(self.rows)).rank
+        _bits(known_mask, self.width)
+        _bits(known_values, self.width)
+        if known_values & ~known_mask:
+            raise ValueError("known values contain bits outside known mask")
+        rows = list(self.rows)
+        rhs = list(self.rhs)
+        for bit in range(self.width):
+            if known_mask & (1 << bit):
+                rows.append(1 << bit)
+                rhs.append((known_values >> bit) & 1)
+        if len(rows) > 65536:
+            raise ValueError("verified constraint limit exceeded")
+        rows, rhs = tuple(rows), tuple(rhs)
+        system_rank = _solve_rows(self.width, rows, (0,) * len(rows)).rank
         if solution.rank != system_rank:
             return False
         if any(((row & solution.particular).bit_count() & 1) != value
-               for row, value in zip(self.rows, self.rhs)):
+               for row, value in zip(rows, rhs)):
             return False
         return all((row & vector).bit_count() % 2 == 0
-                   for row in self.rows for vector in solution.nullspace)
+                   for row in rows for vector in solution.nullspace)
 
 
 def _matrix_rows(width: int, columns: tuple[int, ...]) -> tuple[int, ...]:
