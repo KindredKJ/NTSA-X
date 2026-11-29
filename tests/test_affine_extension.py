@@ -61,6 +61,14 @@ class AffineExtensionTests(unittest.TestCase):
         self.assertEqual(fixed["selected"], "0x5")
         self.assertTrue(fixed["certificate_valid"])
 
+        completed = self.result("gf2 complete singular 1 1 5 5")
+        self.assertEqual(completed["status"], "solved")
+        self.assertEqual(completed["rank"], 1)
+        self.assertEqual(completed["nullity"], 3)
+        self.assertEqual(completed["solution_count"], "8")
+        self.assertEqual(completed["selected"], "0x5")
+        self.assertTrue(completed["certificate_valid"])
+
     def test_selector_bounds_and_inconsistent_horizontal_constraints(self):
         outside = self.result("gf2 preimage singular 5 16")
         self.assertEqual(outside["status"], "selector_out_of_range")
