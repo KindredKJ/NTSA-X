@@ -167,9 +167,7 @@ def _parse(request: str, catalog: dict[str, AffineReasoningTask]) -> _ParsedRequ
             return None
         values = tuple(values_list)
     elif operation == "complete":
-        if task.mode != "parallel":
-            return None
-        count = len(task.transitions)
+        count = len(task.transitions) if task.mode == "parallel" else 1
         base_count = count + 2
         if len(args) not in (base_count, base_count + 1):
             return None
@@ -204,6 +202,10 @@ def _system_for(parsed: _ParsedRequest) -> tuple[GF2ConstraintSystem, int, int]:
         system = compose_affine_chain(task.transitions).fixed_point_constraints(
             parsed.values[0])
         return system, 0, 0
+    if parsed.operation == "complete" and task.mode == "chain":
+        system = compose_affine_chain(task.transitions).constraints(
+            parsed.values[0])
+        return system, parsed.known_mask, parsed.known_values
     pairs = tuple((_as_affine(transition), target)
                   for transition, target in zip(task.transitions, parsed.values))
     system = GF2ConstraintSystem.from_affine(pairs)
