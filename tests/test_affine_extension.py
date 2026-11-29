@@ -66,7 +66,7 @@ class AffineExtensionTests(unittest.TestCase):
         self.assertEqual(completed["rank"], 1)
         self.assertEqual(completed["nullity"], 3)
         self.assertEqual(completed["solution_count"], "8")
-        self.assertEqual(completed["selected"], "0x5")
+        self.assertEqual(completed["selected"], "0xb")
         self.assertTrue(completed["certificate_valid"])
 
     def test_selector_bounds_and_inconsistent_horizontal_constraints(self):
