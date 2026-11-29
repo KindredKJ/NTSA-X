@@ -218,7 +218,17 @@ def _result(parsed: _ParsedRequest) -> str:
     system, known_mask, known_values = _system_for(parsed)
     solution = (system.complete(known_mask, known_values)
                 if parsed.operation == "complete" else system.solve())
-    rank = system.rank
+    if solution is not None:
+        rank = solution.rank
+    elif known_mask:
+        known_rows = tuple(1 << bit for bit in range(system.width)
+                           if known_mask & (1 << bit))
+        all_rows = system.rows + known_rows
+        rank = GF2ConstraintSystem(
+            system.width, all_rows, (0,) * len(all_rows)
+        ).rank
+    else:
+        rank = system.rank
     if solution is None:
         status = "inconsistent"
         selected = None
