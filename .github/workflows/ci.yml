@@ -16,8 +16,8 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Compile Python modules
@@ -36,6 +36,18 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_web_recall.py' -v
       - name: Unified cognitive memory and direct native extensions
         run: python -m unittest discover -s tests -p 'test_unified_cognition.py' -v
+      - name: Measure interventional belief learning against random baseline
+        run: python -m ntsa_x.interventional_memory --seeds 12 --steps 800 --warmup 300 --output interventional-memory-report.json
+      - name: Record exact source revision for experiment
+        run: git rev-parse HEAD > interventional-memory-commit.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: interventional-memory-${{ matrix.os }}-${{ github.run_id }}
+          path: |
+            interventional-memory-report.json
+            interventional-memory-commit.txt
+          retention-days: 14
+          if-no-files-found: error
       - name: Existing orbital demo
         run: python -m examples.demo_orbit
       - name: Paired orbit Nexus + Materializer smoke test
@@ -50,13 +62,13 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Verify 100-item factory run and measured sequential comparison
         run: python -m examples.benchmark_factory --tasks 100 --workers 8 --compare --output factory-bench.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: factory-throughput-${{ matrix.os }}-${{ github.run_id }}
           path: factory-bench.json
@@ -70,13 +82,13 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Compare Persistent Scalar vs one-shot workers
         run: python -m examples.benchmark_persistent_scalar --tasks 100 --workers 1,4,8,16 --repeats 2 --output persistent-scalar-bench.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: persistent-scalar-${{ matrix.os }}-${{ github.run_id }}
           path: persistent-scalar-bench.json
@@ -92,8 +104,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Install native CPU PyTorch
