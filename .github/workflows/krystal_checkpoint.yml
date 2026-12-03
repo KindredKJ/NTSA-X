@@ -60,7 +60,7 @@ jobs:
           print("CHECKPOINT_COMPARISON "+json.dumps(report),flush=True)
           PY
       - name: Archive checkpoint weights, provenance, and both real test records
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: krystal-trained-checkpoint-3x3-${{ github.run_id }}
           path: |
